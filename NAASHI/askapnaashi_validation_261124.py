@@ -107,8 +107,9 @@ DIAGNOSTICS_DIR   = 'diagnostics'              # cubestats-*/, Flagging_Summarie
 CUBESTATS_DIR_GLOB = 'cubestats-*'             # inside DIAGNOSTICS_DIR (e.g. cubestats-NAASHI_143)
 FLAG_SUMMARY_GLOB = 'Flagging_Summaries/*averaged.ms.flagSummary'   # inside DIAGNOSTICS_DIR
 BEAMLOG_DIR       = 'SpectralCube_BeamLogs'    # beamlog.image.restored.*.txt
-SOURCE_SPECTRA_DIR = 'SourceSpectra'           # spec_SB{sbid}_component_{cid}.fits
-NOISE_SPECTRA_DIR  = 'NoiseSpectra'            # noise_SB{sbid}_component_{cid}.fits
+SELAVY_DIR        = glob.glob('../selavy-cont-image.i*.cont.taylor.0.restored.conv/')[0]
+SOURCE_SPECTRA_DIR = SELAVY_DIR + 'SourceSpectra'           # spec_SB{sbid}_component_{cid}.fits
+NOISE_SPECTRA_DIR  = SELAVY_DIR + 'NoiseSpectra'            # noise_SB{sbid}_component_{cid}.fits
 
 # >>> ADMIN: EDIT PATH - file name patterns ({sbid} -> SBID, {cid} -> component id)
 MSLIST_GLOB         = 'mslist-*txt'                 # inside METADATA_DIR
@@ -119,10 +120,10 @@ SOURCE_SPECTRA_FILE = 'spec_SB{sbid}_component_{cid}.fits'
 NOISE_SPECTRA_FILE  = 'noise_SB{sbid}_component_{cid}.fits'
 SELAVY_CATALOGUE_GLOBS = ['casda/catalogues/selavy-image.i*.SB{sbid}.cont.*taylor.0.restored*.components.xml',
                           'catalogues/selavy-image.i*.SB{sbid}.cont.*taylor.0.restored*.components.xml',
-                          'selavy*/selavy-image.i*.SB{sbid}.cont.*taylor.0.restored*.components.xml',
+                          SELAVY_DIR+'selavy-image.i*.SB{sbid}.cont.*taylor.0.restored*.components.xml',
                           'selavy-image.i*.SB{sbid}.cont.*taylor.0.restored*.components.xml']   # first match is used
-CONT_IMAGE_GLOBS = ['image.i.*SB{sbid}.cont.taylor.0.restored.conv.fits',
-                    'image.i.*SB{sbid}.cont.taylor.0.restored*.fits']
+CONT_IMAGE_GLOBS = ['../image.i.*SB{sbid}.cont.taylor.0.restored.conv.fits',
+                    '../image.i.*SB{sbid}.cont.taylor.0.restored*.fits']
 FOOTPRINT_GLOBS = [METADATA_DIR + '/footprintOutput-sb{sbid}-src1-*.txt',
                    METADATA_DIR + '/footprintOutput-sb{sbid}-*.txt']
 FIELDLIST_GLOB = METADATA_DIR + '/fieldlist*.txt'   # field centre; falls back to the mslist position
