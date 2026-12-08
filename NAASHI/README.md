@@ -38,6 +38,7 @@ All the settings are at the top of the script, in two blocks.
 ### `>>> ADMIN: EDIT PATHS`
 
 Every server-specific path and file name is here. Each line is marked `# >>> ADMIN: EDIT PATH`. All paths are relative to the SBID directory.
+The Selavy directory (with the extracted spectra) and the continuum image are looked for one level up, in the parent of the SBID directory (`../`)
 
 | Setting | Default | Used for |
 |---|---|---|
@@ -48,9 +49,11 @@ Every server-specific path and file name is here. Each line is marked `# >>> ADM
 | `CUBESTATS_DIR_GLOB` | `cubestats-*` | Every matching dir is searched, e.g. `cubestats-NAASHI_143`. The name does not have to match the field name |
 | `FLAG_SUMMARY_GLOB` | `Flagging_Summaries/*averaged.ms.flagSummary` | Flagging statistics |
 | `BEAMLOG_DIR` | `SpectralCube_BeamLogs` | Beam logs |
-| `SOURCE_SPECTRA_DIR` / `NOISE_SPECTRA_DIR` | `SourceSpectra` / `NoiseSpectra` | Extracted spectra |
+| `SELAVY_DIR` | first match of `../selavy-cont-image.i*.cont.taylor.0.restored.conv/` | Selavy directory in the parent of the SBID directory. Holds the spectra folders and is a fallback location for the Selavy catalogue.
+| `SOURCE_SPECTRA_DIR` / `NOISE_SPECTRA_DIR` | `SELAVY_DIR + 'SourceSpectra'` / `SELAVY_DIR + 'NoiseSpectra'` | Extracted spectra |
 | `SOURCE_SPECTRA_FILE` / `NOISE_SPECTRA_FILE` | `spec_SB{sbid}_component_{cid}.fits` / `noise_SB{sbid}_component_{cid}.fits` | Spectrum file names |
-| `SELAVY_CATALOGUE_GLOBS` | `casda/catalogues/selavy-image.i*.SB{sbid}.cont.*taylor.0.restored*.components.xml` (and 3 fallbacks) | Selavy component catalogue. The first match is used |
+| `SELAVY_CATALOGUE_GLOBS` | `casda/catalogues/selavy-image.i*.SB{sbid}.cont.*taylor.0.restored*.components.xml`, then `catalogues/…`, `SELAVY_DIR + 'selavy-image…'`, and `selavy-image…` in the SBID directory | Selavy component catalogue. The first match is used |
+| `CONT_IMAGE_GLOBS` | `../image.i.*SB{sbid}.cont.taylor.0.restored.conv.fits`, `../image.i.*SB{sbid}.cont.taylor.0.restored*.fits` | Continuum image |
 | `CONT_IMAGE_GLOBS` | `image.i.*SB{sbid}.cont.taylor.0.restored.conv.fits`, … | Continuum image |
 | `FOOTPRINT_GLOBS`, `FIELDLIST_GLOB` | `metadata/footprintOutput-sb{sbid}-*.txt`, `metadata/fieldlist*.txt` | Beam footprint and field centre |
 | `FIG_DIR`, `HTML_NAME` | `Figures`, `index.html` | Outputs |
@@ -59,25 +62,28 @@ Every server-specific path and file name is here. Each line is marked `# >>> ADM
 ## 4. Expected input layout (inside the SBID directory)
 
 ```
-<SBID>/
-├── metadata/
-│   ├── mslist-*.txt                    (incl. mslist-scienceData*.txt)
-│   ├── footprintOutput-sb<SBID>-*.txt
-│   └── fieldlist*.txt                  (field centre; falls back to the mslist position)
-├── slurmOutput/*.sh
-├── diagnostics/
-│   ├── cubestats-*/                    (cubeStats*linmos.contsub.txt, per-beam cubeStats, *.cube*linmos*.png)
-│   ├── beamNoise*.png, beamMinMax*.png (may also be inside cubestats-*/)
-│   └── Flagging_Summaries/*averaged.ms.flagSummary
-├── SpectralCube_BeamLogs/beamlog.image.restored.*.txt
-├── SourceSpectra/spec_SB<SBID>_component_<id>.fits
-├── NoiseSpectra/noise_SB<SBID>_component_<id>.fits
-├── casda/catalogues/selavy-image.i*.SB<SBID>.cont.*taylor.0.restored*.components.xml
-├── image.i.*SB<SBID>.cont.taylor.0.restored.conv.fits
-└── image.restored.<imagebase>.contsub.fits   (optional; otherwise the beam size comes from the beam logs)
+<parent>/
+├── selavy-cont-image.i*.cont.taylor.0.restored.conv/   (SELAVY_DIR, required)
+│   ├── SourceSpectra/spec_SB<SBID>_component_<id>.fits
+│   ├── NoiseSpectra/noise_SB<SBID>_component_<id>.fits
+│   └── selavy-image.i*.SB<SBID>.cont.*taylor.0.restored*.components.xml   (fallback catalogue location)
+├── image.i.*SB<SBID>.cont.taylor.0.restored.conv.fits   (continuum image)
+└── <SBID>/
+    ├── metadata/
+    │   ├── mslist-*.txt                    (incl. mslist-scienceData*.txt)
+    │   ├── footprintOutput-sb<SBID>-*.txt
+    │   └── fieldlist*.txt                  (field centre; falls back to the mslist position)
+    ├── slurmOutput/*.sh
+    ├── diagnostics/
+    │   ├── cubestats-*/                    (cubeStats*linmos.contsub.txt, per-beam cubeStats, *.cube*linmos*.png)
+    │   ├── beamNoise*.png, beamMinMax*.png (may also be inside cubestats-*/)
+    │   └── Flagging_Summaries/*averaged.ms.flagSummary
+    ├── SpectralCube_BeamLogs/beamlog.image.restored.*.txt
+    ├── casda/catalogues/selavy-image.i*.SB<SBID>.cont.*taylor.0.restored*.components.xml
+    └── image.restored.<imagebase>.contsub.fits   (optional; otherwise the beam size comes from the beam logs)
 ```
 
-The new sections are optional. If a file is missing, for example the spectra or the continuum image, the report is still built. It shows "not available" or "(not found)" in that place, or skips the section.
+The new sections are optional. If a file is missing, for example the spectra or the continuum image, the report is still built (but the `selavy-cont-image…` directory itself must exist, see `SELAVY_DIR` in section 3). It shows "not available" or "(not found)" in that place, or skips the section.
 
 If a required file is missing (mslist, slurm `.sh`, linmos cubeStats, flagging summaries), the script stops with a message that names the missing pattern. It no longer fails with an `IndexError`.
 
@@ -90,7 +96,7 @@ If a required file is missing (mslist, slurm `.sh`, linmos cubeStats, flagging s
   - The "Bandpass Smoothing Issue" cell was replaced by **Catalogue Statistics**, which shows:
     - number of Selavy components;
     - number of components brighter than 30 mJy (`flux_int`);
-    - number of extracted spectra (files in `SourceSpectra/`).
+    - number of extracted spectra (files in 'Selavy_DIR/SourceSpectra/`).
 - **Beams Statistics:** the Residual Beam Cube column was removed.
 - **New section, Spectra Extracted from 15 Brightest Sources:**
   - Components 1a–15a, in a 5×3 grid.
